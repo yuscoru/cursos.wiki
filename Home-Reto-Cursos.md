@@ -8,3 +8,6 @@ Como IDE de desarrollo opto por Eclipse y Visual Studio.
 
 El primer día del reto, lo dedico exclusivamente a documentarme, ya que nunca he trabajado con estas tecnologías.
 Empiezo con Sprint Boot.
+
+CORS
+https://chariotsolutions.com/blog/post/angular-2-spring-boot-jwt-cors_part1/

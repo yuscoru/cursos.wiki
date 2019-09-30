@@ -199,6 +199,7 @@ spring.datasource.driver-class-name=org.h2.Driver
 
 Y también podemos dejar un fichero schema.sql para que Mybatis nos genere los creates de nuestras tablas en H2 y ya las tengamos cargadas en memoria en el arranque de Sprint Boot y listas para acceder.
 Con esto tendríamos nuestra parte del modelo de datos.
+Además para la parte de test nos ayudamos de mybatis-spring-boot-starter-test, y anotando nuestra clase de test con @MyBatisTest, obtendremos la configuración automáticamente de todos los componente Sprint y la h2Dabase para poder hacer los test. Haría la configuración de forma similar a como la hace Sprint Boot pero en este caso para los test.
 
 Nos creamos dos interfaces y sus implementaciones en forma de servicios para acceder a los @Mapper. Así, si hay necesidad de cambiar de gestor de acceso a BBDD o incluso de BBDD, tendremos desacoplada la capa de servicios de la capa del modelo.
 

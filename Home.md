@@ -52,6 +52,217 @@ CREATE TABLE CURSOS (
 
 En nuestra aplicación, vamos a gestionar la persistencia con Mybatis. Su misión será mapear nuestras entidades con las tablas de la BBDD, así como realizar las operaciones SQL necesarias en el mantenimiento de esas tablas.
 Expliquemos un poco como se configura y utiliza Mybatis.
+En este caso, en Sprint Boot, no es muy complicado configurarlo. Simplemente hay que traer como dependencia mybatis-spring-boot-starter a nuestro pom.xml de maven, que como habíamos seleccionado MyBatis en el estart de spring, ya tenemos.
+Luego tendremos que mapear nuestras entidades con la BBDD. Y para ellos nos generamos unas interfaces anotadas como @Mapper con el siguiente aspecto : 
+
+package com.yuscoru.cursos.model.mybatismappers;
+
+import java.util.List;
+
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Select;
+
+import com.yuscoru.cursos.model.entities.CursoEntity;
+import com.yuscoru.cursos.model.entities.ProfesorEntity;
+
+import org.apache.ibatis.annotations.Result;
+import org.apache.ibatis.annotations.Results;
+import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.One;
+import org.apache.ibatis.annotations.Options;
+
+@Mapper
+public interface CursoMapper {
+	
+    @Select("SELECT ID_CURSO, NIVEL_CURSO, HORAS_CURSO, TITULO_CURSO, ACTIVO_CURSO, ID_PROFESOR FROM CURSOS WHERE ID_CURSO = #{id}")
+    @Results(value = {
+                @Result(property = "id", column = "ID_CURSO"),
+                @Result(property = "nivel", column = "NIVEL_CURSO"),
+                @Result(property = "horas", column = "HORAS_CURSO"),
+                @Result(property = "titulo", column = "TITULO_CURSO"),
+                @Result(property = "activo", column = "ACTIVO_CURSO"),
+                @Result(property = "idProfesor", column = "ID_PROFESOR"),
+                @Result(property = "profesor",  javaType = ProfesorEntity.class, 
+                	    column = "ID_PROFESOR",
+                	    one=@One(select = "com.yuscoru.cursos.model.mybatismappers.ProfesorMapper.getProfesor"))
+
+            })
+    public CursoEntity getCurso(@Param("id") int id);
+
+    @Select("SELECT ID_CURSO, NIVEL_CURSO, HORAS_CURSO, TITULO_CURSO, ACTIVO_CURSO, ID_PROFESOR FROM CURSOS")
+    @Results(value = {
+                @Result(property = "id", column = "ID_CURSO"),
+                @Result(property = "nivel", column = "NIVEL_CURSO"),
+                @Result(property = "horas", column = "HORAS_CURSO"),
+                @Result(property = "titulo", column = "TITULO_CURSO"),
+                @Result(property = "activo", column = "ACTIVO_CURSO"),
+                @Result(property = "idProfesor", column = "ID_PROFESOR"),
+                @Result(property = "profesor",  javaType = ProfesorEntity.class, 
+                	    column = "ID_PROFESOR",
+                	    one=@One(select = "com.yuscoru.cursos.model.mybatismappers.ProfesorMapper.getProfesor"))
+            })
+    public List<CursoEntity> getCursos();
+    
+    @Insert("INSERT INTO CURSOS(NIVEL_CURSO, HORAS_CURSO, TITULO_CURSO, ACTIVO_CURSO, ID_PROFESOR) VALUES(#{nivel}, #{horas}, #{titulo}, #{activo}, #{idProfesor})")
+    @Options(useGeneratedKeys=true, keyProperty="id", keyColumn="ID")
+    public int save(CursoEntity nuevoCurso);
+}
+
+
+Este es el mapper para nuestro objeto entidad : 
+
+package com.yuscoru.cursos.model.entities;
+
+import java.io.Serializable;
+
+public class CursoEntity implements Serializable{
+	
+	/**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private int id;
+	private String nivel;
+	private int horas;
+	private String titulo;
+	private boolean activo;
+	private int idProfesor;
+	private ProfesorEntity profesor;
+	
+	public int getId() {
+		return id;
+	}
+	public void setId(int id) {
+		this.id = id;
+	}
+	public String getNivel() {
+		return nivel;
+	}
+	public void setNivel(String nivel) {
+		this.nivel = nivel;
+	}
+	public int getHoras() {
+		return horas;
+	}
+	public void setHoras(int horas) {
+		this.horas = horas;
+	}
+	public String getTitulo() {
+		return titulo;
+	}
+	public void setTitulo(String titulo) {
+		this.titulo = titulo;
+	}
+	
+	public boolean isActivo() {
+		return activo;
+	}
+	public void setActivo(boolean activo) {
+		this.activo = activo;
+	}
+	public int getIdProfesor() {
+		return idProfesor;
+	}
+	public void setIdProfesor(int idProfesor) {
+		this.idProfesor = idProfesor;
+	}
+	public ProfesorEntity getProfesor() {
+		return profesor;
+	}
+	public void setProfesor(ProfesorEntity profesor) {
+		this.profesor = profesor;
+	}
+
+}
+
+Complejidad en la definición de los Mapper, pues será equivalente a la complejidad de nuestro modelo de datos. En este caso no es muy complicado, ya que la relación entre las tablas no es compleja.
+
+Sprint Boot sigue facilitándonos el trabajo, y se encarga de la configuración de acceso a BBDD. Solo tenemos que indicarle en un fichero properties en la carpeta resources los datos de accesoa a BBDD. En nuestro caso y ya que estamos en un entorno de desarrollo, elegimos como BBDD h2Database. La añadimos como dependencia en el pom.xml.
+<dependency>
+ <groupId>com.h2database</groupId>
+ <artifactId>h2</artifactId>
+</dependency>
+
+En el fichero propeties como dijimos la conexión a BBDD : 
+
+### Enable H2 Console Access
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+ 
+### Define H2 Datasource configurations
+spring.datasource.platform=h2
+spring.datasource.url=jdbc:h2:mem:app_db;DB_CLOSE_ON_EXIT=FALSE
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+
+Y también podemos dejar un fichero schema.sql para que Mybatis nos genere los creates de nuestras tablas en H2 y ya las tengamos cargadas en memoria en el arranque de Sprint Boot y listas para acceder.
+Con esto tendríamos nuestra parte del modelo de datos.
+
+Nos creamos dos interfaces y sus implementaciones en forma de servicios para acceder a los @Mapper. Así, si hay necesidad de cambiar de gestor de acceso a BBDD o incluso de BBDD, tendremos desacoplada la capa de servicios de la capa del modelo.
+
+Esta sería una de las interfaces y su implementacion : 
+
+package com.yuscoru.cursos.services;
+
+import java.util.List;
+
+import com.yuscoru.cursos.model.entities.CursoEntity;
+
+public interface CursosService {
+	
+	public List<CursoEntity> consultaCatalogoCursos(boolean asc);
+	public CursoEntity altaCurso(CursoEntity nuevoCurso);
+
+}
+package com.yuscoru.cursos.services.mybatisimpl;
+
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+
+import com.yuscoru.cursos.model.entities.CursoEntity;
+import com.yuscoru.cursos.model.mybatismappers.CursoMapper;
+import com.yuscoru.cursos.services.CursosService;
+
+@Service
+public class CursosServiceMybatisImpl implements CursosService{
+
+	private CursoMapper cursoMapper;
+	
+	
+	public CursosServiceMybatisImpl(CursoMapper cursoMapper) {
+		super();
+		this.cursoMapper = cursoMapper;
+	}
+
+	@Override
+	public List<CursoEntity> consultaCatalogoCursos(boolean asc) {
+		return Optional.ofNullable(cursoMapper.getCursos())
+                .orElseGet(Collections::emptyList)
+				.stream()
+				.filter(curso -> curso!= null && curso.isActivo())
+				.sorted(elegirOrden(asc))
+				.collect(Collectors.toList());
+	}
+
+	private Comparator<CursoEntity> elegirOrden(boolean asc) {
+		return asc?Comparator.comparing(CursoEntity::getTitulo):Comparator.comparing(CursoEntity::getTitulo).reversed();
+	}
+
+	@Override
+	public CursoEntity altaCurso(CursoEntity nuevoCurso) {
+		cursoMapper.save(nuevoCurso);
+		return nuevoCurso;
+	}
+
+}
+
 
 
 

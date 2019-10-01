@@ -264,9 +264,119 @@ public class CursosServiceMybatisImpl implements CursosService{
 
 }
 
+Los test de los servicios los hacemos con Mockito. De esta forma moqueamos los mapper del modelo de datos. Aunque podríamos habernos planteado hacer directamente test de integración ayudándonos de SpringBootTest y aprovechando que tenemos el servidor embebido y la BBDD en memoria. Puede que hubiese sido la mejor opción.
 
+Finalmente pasamos a la definición de nuestros EndPoints. En nuestro caso definiremos nuestra API REST(Representational State Transfer) sobre Jersey, que es una implementación de JAX RS y nos proporcionará el soporte Java para la creación de nuestros servicios web. Nuestros servicios por lo tanto estarán basados en el protocolo HTTP y concretamente en los métodos GET y POST. GET para los endpoints de acceso a Cursos y Profesores, y POST para el alta de los cursos.
+Esta es la definición de uno de nuestros endpoints :
 
+package com.yuscoru.cursos.endpoints;
 
-CORS
-https://chariotsolutions.com/blog/post/angular-2-spring-boot-jwt-cors_part1/
+import javax.ws.rs.Consumes;
+import javax.ws.rs.DefaultValue;
+import javax.ws.rs.GET;
+import javax.ws.rs.POST;
+import javax.ws.rs.Path;
+import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
+import javax.ws.rs.core.MediaType;
+import javax.ws.rs.core.Response;
 
+import org.springframework.stereotype.Component;
+
+import com.yuscoru.cursos.model.entities.CursoEntity;
+import com.yuscoru.cursos.services.CursosService;
+
+@Component
+@Path("/rest/api/v1/cursos")
+public class GestorCursosEndPoint {
+
+	private CursosService cursosServicio;
+	
+    public GestorCursosEndPoint(CursosService cursosServicio) {
+		super();
+		this.cursosServicio = cursosServicio;
+	}
+
+	@POST
+	@Path("/curso")
+	@Produces(MediaType.APPLICATION_JSON)
+	@Consumes(MediaType.APPLICATION_JSON)
+	public Response altaCurso(CursoEntity curso) {
+		if(requestValida(curso)) {
+			return Response.ok().entity(cursosServicio.altaCurso(curso)).build();
+		}else {
+			return Response.status(400).build();
+		}
+    }
+
+	private boolean requestValida(CursoEntity curso) {
+		if(curso.getHoras()<=0
+			|| curso.getIdProfesor()<=0
+			|| "".equals(curso.getNivel())
+			|| "".equals(curso.getTitulo())){
+			
+			return false;
+		}
+		return true;
+	}
+
+	@GET
+	@Produces(MediaType.APPLICATION_JSON)
+	public Response consultaCursos(
+			@DefaultValue("true") @QueryParam("ascendente") boolean ascendente
+			) {
+		return Response.ok().entity(cursosServicio.consultaCatalogoCursos(ascendente)).build();
+    }
+}
+
+Importante aquí, la configuración de nuestros servicios en el contenedor de Servlets. Lo haremos puramente con una clase de configuracion que extiende de ResourceConfig.
+
+package com.yuscoru.cursos.configuration;
+
+import org.glassfish.jersey.server.ResourceConfig;
+import org.springframework.context.annotation.Configuration;
+
+import com.yuscoru.cursos.endpoints.GestorCursosEndPoint;
+import com.yuscoru.cursos.endpoints.GestorProfesoresEndPoint;
+
+@Configuration
+public class JerseyConfig  extends ResourceConfig{
+	   public JerseyConfig() {
+	        register(GestorCursosEndPoint.class);
+	        register(GestorProfesoresEndPoint.class);
+	    }
+
+}
+
+Hasta aquí la experiencia de la parte back del proyecto. Comentar que durante el proceso de desarrollo se ha utilizado el pluigin SonarLint para la resvisión de la calidad del código. 
+El desarrollo se ha hecho basado en TDD. Se ha utilzado también coverage para ver la cobertura de los Test.
+
+En esta parte del desarrollo, la mayor dificultad con la que me encontré, fue con el problema de visibilidad entre angular y la API REST. Aunque había hecho los test de integración sobre los rest y además había probado desde POSTMAN, cuando empecé a atacar desde el servidor de angular, a la API, no obtenía respuesta. Al final con la herramienta de desarroladores de Chrome, logré ver en la consola un error. No se si hacía directamente referencia a CORS.
+Pues bien ese era el problema. Cross-origin resource sharing. Los navegadores impiden el salto entre dominios diferentes, a no ser que hay autorizacion, es este caso de nuestra API REST. Para ello, hay que hacer otra clase de configuracion para Sprint Boot. Con ella se filtran las peticiones, para dejar una cabecera HTTP que le diga al navegador que se acepta el CORS. Esta es la clase 
+
+package com.yuscoru.cursos.configuration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+@Configuration
+public class RestCrossOriginResourceSharing {
+	   @Bean
+	    public CorsFilter corsFilter() {
+	        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+	        CorsConfiguration config = new CorsConfiguration();
+	        config.setAllowCredentials(true);
+	        config.addAllowedOrigin("*");
+	        config.addAllowedHeader("*");
+	        config.addAllowedMethod("OPTIONS");
+	        config.addAllowedMethod("GET");
+	        config.addAllowedMethod("POST");
+	        config.addAllowedMethod("PUT");
+	        config.addAllowedMethod("DELETE");
+	        source.registerCorsConfiguration("/**", config);
+	        return new CorsFilter(source);
+	    }
+}
+
+[Y esta la publicación que me dio luz](https://chariotsolutions.com/blog/post/angular-2-spring-boot-jwt-cors_part1/)

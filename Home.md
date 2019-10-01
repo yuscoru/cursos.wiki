@@ -16,6 +16,7 @@ Apache Maven 3.6.0
 Sprint Boot 2.1.8.RELEASE
 MyBatis 2.1.0
 Jersey 2.1.8.RELEASE
+Eclipse Photon
 
 Empezamos conociendo Spring Boot. Es una solución para el FrameWork de Spring cuyo objetivo es reducir la complijedad del desarrollo. No tanto del desarrollo en si, como de la gestión de la infraestructura(servidor de aplicaciones TOMCAT embebido) y las dependencias de nuestros proyectos. Para ello, desde la página [Start Spring](https://start.spring.io/) podemos arrancar un proyecto sobre Spring Boot facilmente. Elegimos version de Spring Boot, versión de Java, gestión con maven, y dependencias por aplicaciones. En nuestro caso Jersey y Mybatis. Nos genera un zip con la base de nuestro proyecto y el pom con todas las dependecias para los proyectos elegidos.
 
